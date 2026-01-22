@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chanda Manager Ultimate</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --bg: #f3f4f6;
+            --white: #ffffff;
+            --text-dark: #1f2937;
+            --text-light: #6b7280;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        
+        body { display: flex; height: 100vh; background-color: var(--bg); color: var(--text-dark); }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background-color: var(--white); border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; padding: 20px; transition: 0.3s; }
+        .logo { font-size: 24px; font-weight: 800; color: var(--primary); margin-bottom: 40px; display: flex; align-items: center; gap: 10px; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 12px; padding: 12px 15px;
+            width: 100%; border: none; background: none; color: var(--text-light);
+            font-size: 15px; font-weight: 500; cursor: pointer; border-radius: 8px;
+            margin-bottom: 5px; transition: 0.2s; text-align: left;
+        }
+        .nav-btn:hover { background-color: #f9fafb; color: var(--primary); }
+        .nav-btn.active { background-color: #eef2ff; color: var(--primary); font-weight: 600; }
+        .nav-btn i { width: 20px; text-align: center; }
+
+        /* Main Area */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* Header */
+        .header { 
+            background: var(--white); padding: 15px 30px; border-bottom: 1px solid #e5e7eb; 
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .year-control { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+        .year-select { padding: 6px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        
+        .admin-badge { 
+            padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; 
+            cursor: pointer; display: flex; align-items: center; gap: 6px; border: 1px solid transparent;
+        }
+        .admin-badge.locked { background: #fee2e2; color: var(--danger); border-color: #fca5a5; }
+        .admin-badge.unlocked { background: #d1fae5; color: var(--success); border-color: #6ee7b7; }
+
+        /* Content Scroll Area */
+        .content { flex: 1; overflow-y: auto; padding: 30px; }
+
+        /* Sections */
+        .section { display: none; animation: fadeIn 0.3s ease-out; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .card { background: var(--white); padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .card-label { font-size: 13px; color: var(--text-light); font-weight: 600; text-transform: uppercase; margin-bottom: 8px; }
+        .card-value { font-size: 28px; font-weight: 700; color: var(--text-dark); }
+        .text-green { color: var(--success); }
+        .text-red { color: var(--danger); }
+        .text-blue { color: var(--primary); }
+
+        /* Forms */
+        .admin-panel { 
+            background: var(--white); padding: 25px; border-radius: 12px; margin-bottom: 25px; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border-left: 5px solid var(--primary);
+            display: none; /* Hidden by default */
+        }
+        .admin-panel.show { display: block; }
+
+        .form-group { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; align-items: flex-end; }
+        .input-wrap { flex: 1; min-width: 200px; }
+        .input-wrap label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--text-light); }
+        
+        input, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; outline: none; transition: 0.2s; }
+        input:focus, select:focus { border-color: var(--primary); ring: 2px solid var(--primary); }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; color: white; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary); }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; }
+        .btn-icon { background: #e5e7eb; color: var(--text-dark); padding: 6px 10px; }
+        .btn-icon:hover { background: #d1d5db; }
+
+        /* Tables */
+        .table-container { background: var(--white); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f9fafb; padding: 15px; text-align: left; font-size: 13px; font-weight: 600; color: var(--text-light); text-transform: uppercase; border-bottom: 1px solid #e5e7eb; }
+        td { padding: 15px; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f9fafb; }
+
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .badge-paid { background: #d1fae5; color: #065f46; }
+        .badge-pending { background: #fee2e2; color: #991b1b; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 50; }
+        .modal { background: white; padding: 30px; border-radius: 12px; width: 400px; text-align: center; position: relative; }
+        .receipt-border { border: 2px dashed #d1d5db; padding: 20px; margin: 20px 0; }
+        
+        @media print {
+            .sidebar, .header, .admin-panel, .btn { display: none !important; }
+            .modal-overlay { position: static; background: white; display: block !important; }
+            .modal { width: 100%; box-shadow: none; border: 1px solid black; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo"><i class="fas fa-wallet"></i> ChandaPro</div>
+        <button class="nav-btn active" onclick="switchTab('dashboard')"><i class="fas fa-chart-pie"></i> Dashboard</button>
+        <button class="nav-btn" onclick="switchTab('status')"><i class="fas fa-clipboard-check"></i> Collection Status</button>
+        <button class="nav-btn" onclick="switchTab('members')"><i class="fas fa-users"></i> Members</button>
+        <button class="nav-btn" onclick="switchTab('collections')"><i class="fas fa-plus-circle"></i> Add Chanda</button>
+        <button class="nav-btn" onclick="switchTab('expenses')"><i class="fas fa-file-invoice"></i> Expenses</button>
+    </div>
+
+    <div class="main">
+        <div class="header">
+            <div class="year-control">
+                <i class="far fa-calendar-alt"></i> Fiscal Year:
+                <select id="fiscalYear" class="year-select" onchange="renderAll()">
+                    </select>
+                <button class="btn-icon admin-only" onclick="addNewYear()" title="Add Year" style="display:none"><i class="fas fa-plus"></i></button>
+            </div>
+            
+            <div id="adminBtn" class="admin-badge locked" onclick="toggleAdmin()">
+                <i class="fas fa-lock"></i> Admin Login
+            </div>
+        </div>
+
+        <div class="content">
+            
+            <div id="dashboard" class="section active">
+                <div class="stats-grid">
+                    <div class="card">
+                        <div class="card-label">Total Collected</div>
+                        <div class="card-value text-green">₹<span id="stat-inc">0</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label">Total Spent</div>
+                        <div class="card-value text-red">₹<span id="stat-exp">0</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label">Balance</div>
+                        <div class="card-value text-blue">₹<span id="stat-bal">0</span></div>
+                    </div>
+                </div>
+                <div class="card" style="height: 400px;">
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </div>
+
+            <div id="status" class="section">
+                <h2 style="margin-bottom: 20px;">Home-to-Home Collection Tracker</h2>
+                <div class="table-container">
+                    <table id="statusTable">
+                        <thead><tr><th>Member Name</th><th>Phone</th><th>Status</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="members" class="section">
+                <div class="admin-panel" id="memberForm">
+                    <h3>Add New Member</h3>
+                    <div class="form-group">
+                        <div class="input-wrap"><label>Full Name</label><input type="text" id="mName" placeholder="e.g. Rahul Kumar"></div>
+                        <div class="input-wrap"><label>Phone</label><input type="text" id="mPhone" placeholder="e.g. 9876543210"></div>
+                        <button class="btn btn-primary" onclick="addMember()">Add Member</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="memberTable">
+                        <thead><tr><th>Name</th><th>Phone</th><th>Action</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="collections" class="section">
+                <div class="admin-panel" id="collectionForm">
+                    <h3>Record Collection</h3>
+                    
+                    <div class="form-group" style="margin-bottom: 5px;">
+                        <div class="input-wrap" style="flex: 0 0 100%;">
+                            <label><i class="fas fa-search"></i> Search Member</label>
+                            <input type="text" id="searchBox" placeholder="Type name to filter list..." onkeyup="filterMembers()">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="input-wrap">
+                            <label>Select Member</label>
+                            <select id="cMember" onchange="checkDuplicatePayment()"></select>
+                        </div>
+                        <div class="input-wrap">
+                            <label>Or Guest Name</label>
+                            <input type="text" id="cSource" placeholder="Type if not in list" disabled>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="input-wrap"><label>Amount (₹)</label><input type="number" id="cAmount"></div>
+                        <div class="input-wrap"><label>Note</label><input type="text" id="cDesc" placeholder="Optional"></div>
+                        <button class="btn btn-primary" onclick="addCollection()">Save & Receipt</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="collectionTable">
+                        <thead><tr><th>Date</th><th>Source</th><th>Amount</th><th>Receipt</th><th>Action</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="expenses" class="section">
+                <div class="admin-panel" id="expenseForm">
+                    <h3>Record Expense</h3>
+                    <div class="form-group">
+                        <div class="input-wrap"><label>Item Name</label><input type="text" id="eItem"></div>
+                        <div class="input-wrap"><label>Category</label>
+                            <select id="eCat">
+                                <option>Food</option><option>Decoration</option><option>Logistics</option><option>Pooja</option><option>Other</option>
+                            </select>
+                        </div>
+                        <div class="input-wrap"><label>Amount</label><input type="number" id="eAmount"></div>
+                        <button class="btn btn-danger" onclick="addExpense()">Record</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="expenseTable">
+                        <thead><tr><th>Date</th><th>Item</th><th>Category</th><th>Amount</th><th>Action</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="receiptModal" class="modal-overlay">
+        <div class="modal">
+            <button class="btn-icon" style="position:absolute; top:10px; right:10px;" onclick="closeReceipt()"><i class="fas fa-times"></i></button>
+            <h2 style="color:var(--primary)">Payment Receipt</h2>
+            <div class="receipt-border">
+                <p><strong>Receipt #:</strong> <span id="rId"></span></p>
+                <p><strong>Date:</strong> <span id="rDate"></span></p>
+                <br>
+                <p>Received with thanks from</p>
+                <h3 id="rName" style="font-size: 22px; margin: 10px 0;"></h3>
+                <p>The sum of</p>
+                <h2 class="text-green" style="font-size: 32px; margin: 10px 0;">₹<span id="rAmount"></span></h2>
+                <p>Fiscal Year: <span id="rYear"></span></p>
+            </div>
+            <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print Receipt</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA & STATE ---
+        const ADMIN_PASS = "admin123";
+        let isAdmin = false;
+        let chartInstance = null;
+        
+        // Initial Data Structure
+        let data = JSON.parse(localStorage.getItem('chandaDB')) || {
+            years: ['2025', '2026'],
+            members: [],
+            collections: [],
+            expenses: []
+        };
+
+        // --- INIT ---
+        window.onload = function() {
+            populateYears();
+            renderAll();
+        };
+
+        function saveData() {
+            localStorage.setItem('chandaDB', JSON.stringify(data));
+            renderAll();
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(id) {
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.currentTarget.classList.add('active');
+            if(id === 'dashboard') updateChart();
+        }
+
+        function toggleAdmin() {
+            if(!isAdmin) {
+                let pass = prompt("Enter Admin Password:");
+                if(pass === ADMIN_PASS) {
+                    isAdmin = true;
+                    document.getElementById('adminBtn').innerHTML = '<i class="fas fa-lock-open"></i> Admin Active';
+                    document.getElementById('adminBtn').className = 'admin-badge unlocked';
+                    document.querySelectorAll('.admin-panel').forEach(el => el.classList.add('show'));
+                    document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'inline-block');
+                } else {
+                    alert("Wrong Password");
+                }
+            } else {
+                isAdmin = false;
+                document.getElementById('adminBtn').innerHTML = '<i class="fas fa-lock"></i> Admin Login';
+                document.getElementById('adminBtn').className = 'admin-badge locked';
+                document.querySelectorAll('.admin-panel').forEach(el => el.classList.remove('show'));
+                document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+            }
+            renderAll(); // Refresh tables to hide delete buttons
+        }
+
+        // --- CORE LOGIC ---
+        function renderAll() {
+            const year = document.getElementById('fiscalYear').value;
+            const curCols = data.collections.filter(c => c.year === year);
+            const curExps = data.expenses.filter(e => e.year === year);
+            
+            // 1. Stats
+            const inc = curCols.reduce((sum, c) => sum + c.amount, 0);
+            const exp = curExps.reduce((sum, e) => sum + e.amount, 0);
+            document.getElementById('stat-inc').innerText = inc;
+            document.getElementById('stat-exp').innerText = exp;
+            document.getElementById('stat-bal').innerText = inc - exp;
+            if(document.getElementById('dashboard').classList.contains('active')) updateChart(inc, exp);
+
+            // 2. Members Table & Dropdown
+            const memTable = document.querySelector('#memberTable tbody');
+            const statusTable = document.querySelector('#statusTable tbody');
+            const memSelect = document.getElementById('cMember');
+            
+            memTable.innerHTML = '';
+            statusTable.innerHTML = '';
+            
+            // Populate select only if not searching
+            if(document.getElementById('searchBox').value === '') {
+                memSelect.innerHTML = '<option value="">-- Select Member --</option>';
+            }
+
+            data.members.forEach(m => {
+                // Member Table
+                let delBtn = isAdmin ? `<button class="btn btn-danger" onclick="deleteItem('members', ${m.id})"><i class="fas fa-trash"></i></button>` : '';
+                memTable.innerHTML += `<tr><td>${m.name}</td><td>${m.phone}</td><td>${delBtn}</td></tr>`;
+
+                // Status Table (Check Payment)
+                let paid = curCols.some(c => c.source === m.name);
+                let badge = paid ? '<span class="badge badge-paid">PAID</span>' : '<span class="badge badge-pending">PENDING</span>';
+                statusTable.innerHTML += `<tr><td>${m.name}</td><td>${m.phone}</td><td>${badge}</td></tr>`;
+
+                // Dropdown Option (Only if search is empty, otherwise handled by filterMembers)
+                if(document.getElementById('searchBox').value === '') {
+                    let opt = document.createElement('option');
+                    opt.value = m.name;
+                    opt.innerText = m.name;
+                    memSelect.appendChild(opt);
+                }
+            });
+
+            // 3. Collections Table
+            const colTable = document.querySelector('#collectionTable tbody');
+            colTable.innerHTML = '';
+            curCols.forEach(c => {
+                let delBtn = isAdmin ? `<button class="btn btn-danger" onclick="deleteItem('collections', ${c.id})"><i class="fas fa-trash"></i></button>` : '';
+                colTable.innerHTML += `<tr>
+                    <td>${c.date}</td><td>${c.source}</td><td class="text-green">₹${c.amount}</td>
+                    <td><button class="btn-icon" onclick="openReceipt(${c.id})"><i class="fas fa-receipt"></i></button></td>
+                    <td>${delBtn}</td>
+                </tr>`;
+            });
+
+            // 4. Expense Table
+            const expTable = document.querySelector('#expenseTable tbody');
+            expTable.innerHTML = '';
+            curExps.forEach(e => {
+                let delBtn = isAdmin ? `<button class="btn btn-danger" onclick="deleteItem('expenses', ${e.id})"><i class="fas fa-trash"></i></button>` : '';
+                expTable.innerHTML += `<tr><td>${e.date}</td><td>${e.item}</td><td>${e.cat}</td><td class="text-red">₹${e.amount}</td><td>${delBtn}</td></tr>`;
+            });
+        }
+
+        // --- ADD FUNCTIONS ---
+        function addMember() {
+            let name = document.getElementById('mName').value;
+            let phone = document.getElementById('mPhone').value;
+            if(!name) return alert("Name is required");
+
+            // DUPLICATE CHECK (MEMBER)
+            let exists = data.members.some(m => m.name.toLowerCase() === name.toLowerCase());
+            if(exists) return alert("⚠️ MEMBER ALREADY EXISTS! \nThis name is already on your list.");
+
+            data.members.push({ id: Date.now(), name, phone });
+            document.getElementById('mName').value = '';
+            document.getElementById('mPhone').value = '';
+            saveData();
+            alert("Member Added Successfully!");
+        }
+
+        function filterMembers() {
+            const term = document.getElementById('searchBox').value.toLowerCase();
+            const select = document.getElementById('cMember');
+            select.innerHTML = '<option value="">-- Select Member --</option>';
+            
+            data.members.forEach(m => {
+                if(m.name.toLowerCase().includes(term)) {
+                    let opt = document.createElement('option');
+                    opt.value = m.name;
+                    opt.innerText = m.name;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        // DUPLICATE PAYMENT CHECK
+        function checkDuplicatePayment() {
+            const name = document.getElementById('cMember').value;
+            const year = document.getElementById('fiscalYear').value;
+            if(!name) return;
+
+            const paidAmount = data.collections
+                .filter(c => c.year === year && c.source === name)
+                .reduce((sum, c) => sum + c.amount, 0);
+
+            if(paidAmount > 0) {
+                alert(`⚠️ ALERT: ${name} has ALREADY PAID ₹${paidAmount} for ${year}.\n\nYou can still add more if this is an extra contribution.`);
+            }
+        }
+
+        function addCollection() {
+            let mem = document.getElementById('cMember').value;
+            let guest = document.getElementById('cSource').value;
+            let amount = document.getElementById('cAmount').value;
+            let desc = document.getElementById('cDesc').value;
+            let year = document.getElementById('fiscalYear').value;
+
+            let source = mem || guest;
+            if(!source || !amount) return alert("Source and Amount required");
+
+            let newCol = {
+                id: Date.now(),
+                source,
+                amount: parseFloat(amount),
+                desc,
+                date: new Date().toLocaleDateString(),
+                year
+            };
+
+            data.collections.push(newCol);
+            // Reset
+            document.getElementById('cMember').value = '';
+            document.getElementById('cSource').value = '';
+            document.getElementById('cAmount').value = '';
+            document.getElementById('searchBox').value = '';
+            saveData();
+            openReceipt(newCol.id);
+        }
+
+        function addExpense() {
+            let item = document.getElementById('eItem').value;
+            let cat = document.getElementById('eCat').value;
+            let amount = document.getElementById('eAmount').value;
+            let year = document.getElementById('fiscalYear').value;
+
+            if(!item || !amount) return alert("Details required");
+
+            data.expenses.push({
+                id: Date.now(),
+                item,
+                cat,
+                amount: parseFloat(amount),
+                date: new Date().toLocaleDateString(),
+                year
+            });
+            document.getElementById('eItem').value = '';
+            document.getElementById('eAmount').value = '';
+            saveData();
+        }
+
+        function deleteItem(type, id) {
+            if(confirm("Are you sure you want to delete this entry?")) {
+                data[type] = data[type].filter(item => item.id !== id);
+                saveData();
+            }
+        }
+
+        // --- HELPERS ---
+        function populateYears() {
+            let sel = document.getElementById('fiscalYear');
+            sel.innerHTML = '';
+            data.years.forEach(y => {
+                let opt = document.createElement('option');
+                opt.value = y;
+                opt.innerText = y;
+                sel.appendChild(opt);
+            });
+        }
+
+        function addNewYear() {
+            let y = prompt("Enter new Fiscal Year (e.g. 2027)");
+            if(y && !data.years.includes(y)) {
+                data.years.push(y);
+                saveData();
+                populateYears();
+                document.getElementById('fiscalYear').value = y;
+                renderAll();
+            }
+        }
+
+        function updateChart(inc, exp) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if(chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Income', 'Expenses'],
+                    datasets: [{
+                        data: [inc, exp],
+                        backgroundColor: ['#10b981', '#ef4444']
+                    }]
+                },
+                options: { maintainAspectRatio: false }
+            });
+        }
+
+        function openReceipt(id) {
+            let item = data.collections.find(c => c.id === id);
+            if(!item) return;
+            document.getElementById('rId').innerText = item.id.toString().slice(-6);
+            document.getElementById('rDate').innerText = item.date;
+            document.getElementById('rName').innerText = item.source;
+            document.getElementById('rAmount').innerText = item.amount;
+            document.getElementById('rYear').innerText = item.year;
+            document.getElementById('receiptModal').style.display = 'flex';
+        }
+        function closeReceipt() {
+            document.getElementById('receiptModal').style.display = 'none';
+        }
+
+        // Enable/Disable Custom Source if Member Selected
+        document.getElementById('cMember').addEventListener('change', function() {
+            document.getElementById('cSource').disabled = !!this.value;
+        });
+    </script>
+</body>
+</html>
